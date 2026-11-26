@@ -185,7 +185,13 @@ Contribuições são bem-vindas! Abra uma *issue* para discutir ideias ou bugs, 
  
 ## 📄 Licença
  
-Defina a licença do projeto (por exemplo, MIT) e adicione um arquivo `LICENSE` na raiz do repositório.
+Este projeto é distribuído sob a licença **[MIT](LICENSE)**: você pode usar, copiar, modificar e distribuir livremente, inclusive em projetos comerciais, **desde que mantenha o aviso de copyright e a licença** e dê o devido crédito ao repositório original.
+ 
+### Como dar crédito
+ 
+Se você usar este projeto (ou partes dele), mencione a origem, por exemplo:
+ 
+> Baseado no [AI Video Clipper Studio](https://github.com/Thallitasp/ai-video-clipper-studio) por Thallita Pedreira ([@Thallitasp](https://github.com/Thallitasp)).
  
 ---
  
