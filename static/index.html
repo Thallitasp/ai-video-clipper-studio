@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -19,446 +18,131 @@
       --green: #14ff72;
       --amber: #ffb800;
     }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 32px; }
+    .container { max-width: 1200px; margin: 0 auto; }
 
-    * {
-      box-sizing: border-box;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      padding: 24px 32px;
-    }
-
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 22px;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 14px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 14px; }
     .logo-badge {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+      width: 44px; height: 44px; border-radius: 12px;
       background: linear-gradient(135deg, var(--cyan), var(--pink));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      color: #08090f;
-      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; color: #08090f; font-size: 16px;
     }
+    .brand h1 { margin: 0; font-size: 21px; font-weight: 800; }
+    .brand h1 span { color: var(--cyan); }
+    .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
 
-    .brand h1 {
-      margin: 0;
-      font-size: 21px;
-      font-weight: 800;
-    }
-
-    .brand h1 span {
-      color: var(--cyan);
-    }
-
-    .brand p {
-      margin: 2px 0 0;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    .top-controls {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-
+    .top-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .perfil-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 12px;
-      font-size: 12.5px;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 12px; font-size: 12.5px;
     }
-
     .perfil-box select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--cyan);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 12.5px;
-      width: auto;
+      background: var(--bg); border: 1px solid var(--border); color: var(--cyan);
+      padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 12.5px; width: auto;
     }
 
     .status-pill {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+      background: var(--card); border: 1px solid var(--border);
+      padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
     }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+    .dot.running { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: pulse 1.2s infinite; }
+    .dot.canceling { background: var(--amber); animation: pulse 0.8s infinite; }
+    .dot.error { background: var(--danger); }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: var(--green);
-    }
-
-    .dot.running {
-      background: var(--cyan);
-      box-shadow: 0 0 10px var(--cyan);
-      animation: pulse 1.2s infinite;
-    }
-
-    .dot.canceling {
-      background: var(--amber);
-      animation: pulse 0.8s infinite;
-    }
-
-    .dot.error {
-      background: var(--danger);
-    }
-
-    @keyframes pulse {
-
-      0%,
-      100% {
-        opacity: 1;
-      }
-
-      50% {
-        opacity: 0.35;
-      }
-    }
-
-    .tabs {
-      display: flex;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 24px;
-      flex-wrap: wrap;
-    }
-
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 24px; flex-wrap: wrap; }
     .tab-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 12px 16px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-      transition: 0.2s;
+      background: transparent; border: none; color: var(--muted);
+      padding: 12px 16px; font-size: 14px; font-weight: 600;
+      cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s;
     }
-
-    .tab-btn:hover {
-      color: var(--text);
-    }
-
-    .tab-btn.active {
-      color: var(--cyan);
-      border-bottom-color: var(--cyan);
-    }
-
-    .tab-panel {
-      display: none;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
     .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 20px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; margin-bottom: 20px;
     }
+    .card h2 { margin: 0 0 18px; font-size: 17px; }
 
-    .card h2 {
-      margin: 0 0 18px;
-      font-size: 17px;
-    }
-
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
+    .mode-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
     .mode-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 13px 12px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: 0.2s;
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 13px 12px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: 0.2s;
     }
+    .mode-btn.active { border-color: var(--cyan); background: rgba(0, 245, 255, 0.08); color: var(--cyan); }
 
-    .mode-btn.active {
-      border-color: var(--cyan);
-      background: rgba(0, 245, 255, 0.08);
-      color: var(--cyan);
+    label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); padding: 11px 14px; border-radius: 10px;
+      font-size: 14px; outline: none;
     }
+    textarea { min-height: 82px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
 
-    label {
-      display: block;
-      font-size: 12.5px;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 16px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
 
-    input[type="text"],
-    input[type="number"],
-    select,
-    textarea {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 14px;
-      outline: none;
-    }
+    .actions-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 14px; flex-wrap: wrap; }
+    .checkbox-label { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--text); cursor: pointer; margin: 0; }
+    .checkbox-label input { width: 16px; height: 16px; accent-color: var(--cyan); }
 
-    textarea {
-      min-height: 82px;
-      resize: vertical;
-    }
-
-    input:focus,
-    select:focus,
-    textarea:focus {
-      border-color: var(--cyan);
-    }
-
-    .row-3 {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 14px;
-      margin-top: 16px;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin-top: 14px;
-    }
-
-    .actions-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-top: 22px;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .checkbox-label {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 13.5px;
-      color: var(--text);
-      cursor: pointer;
-      margin: 0;
-    }
-
-    .checkbox-label input {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--cyan);
-    }
-
-    .btn-group {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
+    .btn-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .btn-primary {
       background: linear-gradient(90deg, var(--pink), var(--cyan));
-      color: #08090f;
-      border: none;
-      padding: 12px 24px;
-      border-radius: 10px;
-      font-weight: 800;
-      font-size: 14px;
-      cursor: pointer;
+      color: #08090f; border: none; padding: 12px 24px;
+      border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;
     }
-
-    .btn-primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-cancel {
-      display: none;
-      background: var(--danger);
-      color: #fff;
-      border: none;
-      padding: 12px 20px;
-      border-radius: 10px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
+      display: none; background: var(--danger); color: #fff;
+      border: none; padding: 12px 20px; border-radius: 10px;
+      font-weight: 700; font-size: 14px; cursor: pointer;
     }
-
     .btn-secondary {
-      background: var(--card-alt);
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 8px 14px;
-      border-radius: 9px;
-      font-weight: 600;
-      font-size: 12.5px;
-      cursor: pointer;
+      background: var(--card-alt); color: var(--text);
+      border: 1px solid var(--border); padding: 8px 14px;
+      border-radius: 9px; font-weight: 600; font-size: 12.5px; cursor: pointer;
     }
+    .btn-secondary:hover { border-color: var(--cyan); color: var(--cyan); }
 
-    .btn-secondary:hover {
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
-
-    .progress-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
-
-    .progress-bar-bg {
-      width: 100%;
-      height: 8px;
-      background: var(--bg);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-bottom: 14px;
-    }
-
-    .progress-bar-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--cyan), var(--pink));
-      transition: width 0.35s ease;
-    }
-
+    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .progress-bar-bg { width: 100%; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: width 0.35s ease; }
     .log-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      font-family: Consolas, monospace;
-      font-size: 12.5px;
-      color: var(--muted);
-      max-height: 180px;
-      overflow-y: auto;
-      line-height: 1.5;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-family: Consolas, monospace; font-size: 12.5px;
+      color: var(--muted); max-height: 180px; overflow-y: auto; line-height: 1.5;
     }
 
-    .shorts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 18px;
-    }
-
+    .shorts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
     .short-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
     }
-
-    .short-card video {
-      width: 100%;
-      max-height: 410px;
-      border-radius: 10px;
-      background: #000;
-    }
-
-    .badge-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-    }
-
-    .score-tag {
-      background: rgba(0, 245, 255, 0.14);
-      color: var(--cyan);
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-weight: 700;
-    }
-
-    .ab-switch {
-      display: flex;
-      gap: 6px;
-    }
-
+    .short-card video { width: 100%; max-height: 410px; border-radius: 10px; background: #000; }
+    .badge-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+    .score-tag { background: rgba(0, 245, 255, 0.14); color: var(--cyan); padding: 3px 9px; border-radius: 6px; font-weight: 700; }
+    .ab-switch { display: flex; gap: 6px; }
     .ab-btn {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 11.5px;
-      cursor: pointer;
+      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+      padding: 4px 10px; border-radius: 6px; font-size: 11.5px; cursor: pointer;
     }
+    .ab-btn.active { border-color: var(--pink); color: var(--pink); font-weight: 700; }
 
-    .ab-btn.active {
-      border-color: var(--pink);
-      color: var(--pink);
-      font-weight: 700;
-    }
-
-    @media (max-width: 780px) {
-
-      .mode-grid,
-      .row-3,
-      .row-2 {
-        grid-template-columns: 1fr;
-      }
-    }
+    @media (max-width: 780px) { .mode-grid, .row-3, .row-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
-
 <body>
   <div class="container">
     <div class="topbar">
@@ -485,7 +169,7 @@
     <div class="tabs">
       <button class="tab-btn active" onclick="abrirAba('projeto', this)">Novo Projeto</button>
       <button class="tab-btn" onclick="abrirAba('shorts', this)">Estúdio Shorts & A/B</button>
-      <button class="tab-btn" onclick="abrirAba('dark', this)">Gerador Dark IA</button>
+      <button class="tab-btn" onclick="abrirAba('dark', this)">Séries & Storyboard IA</button>
       <button class="tab-btn" onclick="abrirAba('rebrand', this)">Rebrand Avulso</button>
       <button class="tab-btn" onclick="abrirAba('hardware', this)">Otimizador de PC</button>
       <button class="tab-btn" onclick="abrirAba('identidade', this)">Identidade & Nicho</button>
@@ -496,18 +180,15 @@
       <div class="card">
         <h2>Gerar Cortes & Vídeos (Suporta Fila de Múltiplos Links)</h2>
         <div class="mode-grid">
-          <button class="mode-btn active" data-modo="link" onclick="selecionarModo('link', this)">Link / Fila
-            Turbo</button>
+          <button class="mode-btn active" data-modo="link" onclick="selecionarModo('link', this)">Link / Fila Turbo</button>
           <button class="mode-btn" data-modo="local" onclick="selecionarModo('local', this)">Vídeo Local</button>
-          <button class="mode-btn" data-modo="render_shorts" onclick="selecionarModo('render_shorts', this)">Só
-            Renderizar 9:16</button>
+          <button class="mode-btn" data-modo="render_shorts" onclick="selecionarModo('render_shorts', this)">Só Renderizar 9:16</button>
           <button class="mode-btn" data-modo="longo" onclick="selecionarModo('longo', this)">Vídeo Longo 16:9</button>
         </div>
 
         <div id="campo-link">
           <label>Link(s) da Live ou Vídeo (YouTube, Twitch, Kick — 1 link por linha para processar em fila)</label>
-          <textarea id="inp-url"
-            placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/watch?v=..."></textarea>
+          <textarea id="inp-url" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/watch?v=..."></textarea>
         </div>
 
         <div class="row-3">
@@ -558,30 +239,71 @@
       <div id="shorts-grid" class="shorts-grid"></div>
     </div>
 
-    <!-- ABA 3: GERADOR DARK IA -->
+    <!-- ABA 3: SÉRIES & STORYBOARD IA -->
     <div id="tab-dark" class="tab-panel">
       <div class="card">
-        <h2>Gerador Dark / Roteiro IA (Roteiro + Narração + Movimento Animado)</h2>
-        <label>Tema ou História do Vídeo</label>
-        <input type="text" id="dark-tema" placeholder="Ex: 5 segredos curiosos de jogos clássicos que ninguém notou" />
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <h2 style="margin:0;">Criador de Séries & Episódios IA (Estilo Storyboard Animado)</h2>
+          <div class="btn-group">
+            <span id="cenas-status-badge" class="score-tag">0 cenas em assets/cenas_episodio</span>
+            <button class="btn-secondary" onclick="abrirPastaCenas()">Abrir Pasta de Cenas</button>
+          </div>
+        </div>
+
         <div class="row-2">
           <div>
-            <label>Duração alvo aproximada (segundos)</label>
+            <label>Nome da Série (Opcional — numera EP. 01, EP. 02... e lembra a história)</label>
+            <input type="text" id="dark-serie" list="lista-series-existentes" placeholder="Ex: Crônicas de Vice City" onchange="preencherElencoSerie()" />
+            <datalist id="lista-series-existentes"></datalist>
+          </div>
+          <div>
+            <label>Tema / Acontecimento deste Episódio</label>
+            <input type="text" id="dark-tema" placeholder="Ex: Lucia e Jason planejam o assalto ao banco central" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px;">
+          <label>Bíblia de Elenco & Universo Fixo (mantém personagens e estética consistentes em todas as cenas)</label>
+          <textarea id="dark-elenco" placeholder="Ex: Lucia (mulher latina, jaqueta jeans, cabelo preso) e Jason (boné para trás, camiseta branca), Vice City ao pôr do sol neon, estilo cinematográfico realista..."></textarea>
+        </div>
+
+        <div class="row-3">
+          <div>
+            <label>Duração alvo (segundos)</label>
             <input type="number" id="dark-duracao" value="60" min="20" max="180" />
           </div>
           <div>
-            <label>Imagem ou Vídeo Base de Fundo (Opcional)</label>
-            <input type="text" id="dark-midia" placeholder="C:\caminho\arte_ou_clipe.png (ou deixe vazio)" />
+            <label>Mídia de Fundo Fallback (Opcional)</label>
+            <input type="text" id="dark-midia" placeholder="Usado se assets/cenas_episodio estiver vazia" />
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <label class="checkbox-label">
+              <input type="checkbox" id="dark-continuidade" checked />
+              Continuar história do episódio anterior
+            </label>
           </div>
         </div>
+
         <div class="actions-bar">
-          <span id="dark-feedback" style="color:var(--muted);font-size:12.5px;">Aplica movimento dinâmico nas cenas,
-            narração TTS e ducking de trilha se configurada.</span>
+          <button class="btn-secondary" onclick="gerarApenasStoryboard()">1. Gerar Roteiro & Prompts das Cenas</button>
           <div class="btn-group">
             <button id="btn-cancelar-dark" class="btn-cancel" onclick="cancelarPipeline()">Cancelar</button>
-            <button id="btn-dark" class="btn-primary" onclick="iniciarDark()">Gerar Short Dark</button>
+            <button id="btn-dark" class="btn-primary" onclick="iniciarDark(false)">2. Renderizar Episódio Completo</button>
           </div>
         </div>
+      </div>
+
+      <div id="storyboard-card" class="card" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+          <div>
+            <h2 id="sb-titulo" style="margin:0;color:var(--cyan);">Storyboard do Episódio</h2>
+            <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">
+              Copie os prompts visuais abaixo para gerar suas imagens/clipes, salve como <strong>01.png, 02.png...</strong> na pasta de cenas e clique em Renderizar.
+            </p>
+          </div>
+          <button class="btn-primary" onclick="iniciarDark(true)">Renderizar com este Storyboard</button>
+        </div>
+        <div id="sb-cenas-lista" style="display:flex;flex-direction:column;gap:12px;"></div>
       </div>
     </div>
 
@@ -624,8 +346,7 @@
           <h2 style="margin:0;">Diagnóstico de Hardware & Aceleração GPU</h2>
           <button class="btn-primary" onclick="aplicarPresetHardware()">Aplicar Preset Recomendado</button>
         </div>
-        <pre id="hw-info" class="log-box"
-          style="max-height:320px;color:var(--text);">Carregando informações do sistema...</pre>
+        <pre id="hw-info" class="log-box" style="max-height:320px;color:var(--text);">Carregando informações do sistema...</pre>
       </div>
     </div>
 
@@ -685,7 +406,7 @@
             <input type="text" id="cfg-bgm-path" placeholder="assets/trilha_fundo.mp3" />
           </div>
           <div>
-            <label>Volume Trilha (0.05 a 0.50)</label>
+            <label>Volume Trilha (0.02 a 0.60)</label>
             <input type="number" step="0.02" min="0.02" max="0.60" id="cfg-bgm-vol" />
           </div>
           <div style="display:flex;align-items:flex-end;">
@@ -706,6 +427,7 @@
   <script>
     let modoAtual = "link";
     let shortsCache = [];
+    let seriesCache = {};
 
     function abrirAba(nome, btn) {
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
@@ -714,6 +436,7 @@
       btn.classList.add("active");
 
       if (nome === "shorts") carregarShorts();
+      if (nome === "dark") carregarSeriesInfo();
       if (nome === "hardware" || nome === "identidade") carregarHardwareEConfig();
     }
 
@@ -775,24 +498,82 @@
       };
       const resp = await fetch("/api/executar", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
       if (!resp.ok) alert((await resp.json()).erro || "Falha ao iniciar.");
     }
 
-    async function iniciarDark() {
-      const payload = {
+    async function carregarSeriesInfo() {
+      const resp = await fetch("/api/series");
+      const data = await resp.json();
+      seriesCache = data.series || {};
+      document.getElementById("cenas-status-badge").textContent =
+        `${data.cenas_prontas_na_pasta || 0} cenas em assets/cenas_episodio`;
+      const dl = document.getElementById("lista-series-existentes");
+      dl.innerHTML = Object.keys(seriesCache).map(s => `<option value="${s}">`).join("");
+    }
+
+    function preencherElencoSerie() {
+      const nome = document.getElementById("dark-serie").value.trim();
+      if (seriesCache[nome] && seriesCache[nome].elenco) {
+        document.getElementById("dark-elenco").value = seriesCache[nome].elenco;
+      }
+    }
+
+    async function abrirPastaCenas() {
+      await fetch("/api/abrir-cenas", { method: "POST" });
+      setTimeout(carregarSeriesInfo, 1000);
+    }
+
+    function coletarPayloadDark(usarSbAtual = false) {
+      return {
         tema: document.getElementById("dark-tema").value,
+        nome_serie: document.getElementById("dark-serie").value,
+        elenco_universo: document.getElementById("dark-elenco").value,
         duracao_seg: parseInt(document.getElementById("dark-duracao").value || "60", 10),
-        midia_fundo: document.getElementById("dark-midia").value
+        midia_fundo: document.getElementById("dark-midia").value,
+        usar_continuidade: document.getElementById("dark-continuidade").checked,
+        usar_storyboard_atual: usarSbAtual
       };
-      const resp = await fetch("/api/gerar-dark", {
+    }
+
+    async function gerarApenasStoryboard() {
+      const payload = coletarPayloadDark(false);
+      const resp = await fetch("/api/storyboard", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      if (!resp.ok) alert((await resp.json()).erro || "Falha ao gerar vídeo Dark.");
+      const data = await resp.json();
+      if (!resp.ok) return alert(data.erro || "Erro ao gerar storyboard.");
+
+      const sb = data.storyboard;
+      document.getElementById("storyboard-card").style.display = "block";
+      document.getElementById("sb-titulo").textContent = `${sb.hook} — ${sb.cenas.length} Cenas`;
+      document.getElementById("sb-cenas-lista").innerHTML = sb.cenas.map(c => `
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="color:var(--pink);">Cena ${String(c.numero).padStart(2, "0")} • Salvar como ${c.arquivo_esperado}</strong>
+            <span class="score-tag">Câmera: ${c.movimento} • ~${c.duracao_seg}s</span>
+          </div>
+          <p style="margin:4px 0 8px;font-size:13.5px;"><strong>Narração:</strong> ${c.narracao}</p>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--card);padding:8px 10px;border-radius:8px;">
+            <code style="font-size:12px;color:var(--cyan);word-break:break-word;">${c.prompt_visual}</code>
+            <button class="btn-secondary" style="white-space:nowrap;" onclick="copiarTexto(\`${c.prompt_visual.replace(/`/g, "")}\`, 'Prompt da Cena ${c.numero}')">Copiar Prompt</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function iniciarDark(usarSbAtual = false) {
+      const resp = await fetch("/api/gerar-dark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(coletarPayloadDark(usarSbAtual))
+      });
+      if (!resp.ok) alert((await resp.json()).erro || "Falha ao renderizar episódio.");
+      else carregarSeriesInfo();
     }
 
     async function iniciarRebrand() {
@@ -804,14 +585,14 @@
       };
       const resp = await fetch("/api/rebrand", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
       if (!resp.ok) alert((await resp.json()).erro || "Falha ao iniciar rebrand.");
     }
 
     async function cancelarPipeline() {
-      await fetch("/api/cancelar", {method: "POST"});
+      await fetch("/api/cancelar", { method: "POST" });
     }
 
     function copiarTexto(texto, rotulo) {
@@ -821,8 +602,8 @@
     async function abrirPastaShort(pasta) {
       await fetch("/api/abrir-pasta", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({pasta_short: pasta})
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pasta_short: pasta })
       });
     }
 
@@ -878,8 +659,8 @@
     async function trocarPerfilRapido(nomePerfil) {
       const resp = await fetch("/api/perfis/ativar", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({nome_perfil: nomePerfil})
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome_perfil: nomePerfil })
       });
       if (resp.ok) carregarHardwareEConfig();
     }
@@ -890,8 +671,8 @@
       await salvarConfiguracoes(false);
       const resp = await fetch("/api/perfis/salvar", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({nome_perfil: nome})
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome_perfil: nome })
       });
       if (resp.ok) {
         const data = await resp.json();
@@ -920,7 +701,7 @@
     }
 
     async function aplicarPresetHardware() {
-      const resp = await fetch("/api/hardware/aplicar-preset", {method: "POST"});
+      const resp = await fetch("/api/hardware/aplicar-preset", { method: "POST" });
       const data = await resp.json();
       if (data.ok) {
         document.getElementById("hw-info").textContent = JSON.stringify(data.hardware, null, 2);
@@ -944,7 +725,7 @@
       };
       const resp = await fetch("/api/config", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
       if (resp.ok && mostrarFeedback) {
@@ -964,5 +745,4 @@
     carregarHardwareEConfig();
   </script>
 </body>
-
 </html>

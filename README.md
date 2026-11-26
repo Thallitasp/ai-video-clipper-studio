@@ -39,8 +39,18 @@ Interface dark-mode local construída com **FastAPI + WebSockets**:
 - Perfis multi-canal
 - Player integrado para Teste A/B
 - Cópia rápida de títulos, legendas e hashtags
-### ⚙️ Otimizador automático de hardware
-Detecta GPU (NVIDIA CUDA / AMD / Intel / Apple), VRAM, RAM, threads de CPU e os encoders suportados pelo FFmpeg, aplicando o perfil ideal para a sua máquina:
+---
+
+## ⚙️ Otimizador de hardware
+
+Detecta CPU, memória RAM e GPU NVIDIA via `nvidia-smi` para recomendar presets de transcrição, LLM local e encoding no FFmpeg:
+
+| Cenário detectado | Encoder FFmpeg |
+|---|---|
+| GPU NVIDIA dedicada | `h264_nvenc` |
+| Sem GPU NVIDIA (fallback) | `libx264` |
+
+---
  
 | Hardware | Encoder |
 |---|---|
