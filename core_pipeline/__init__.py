@@ -1,0 +1,1 @@
+"""Módulos internos do AI Video Clipper Studio."""

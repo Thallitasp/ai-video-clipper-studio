@@ -1,0 +1,525 @@
+import os
+import sys
+import json
+import glob
+import shutil
+import asyncio
+import threading
+import subprocess
+import webbrowser
+from typing import Optional, List
+from pydantic import BaseModel
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, UploadFile, File, Form
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+import uvicorn
+
+import inicializar as motor
+from hardware_optimizer import detectar_hardware_e_recomendar, aplicar_preset_hardware
+
+app = FastAPI(title="AI Video Clipper Studio", version="1.1.0")
+
+for pasta in ("static", "1_brutos", "2_recortes_manuais", "3_prontos_shorts_tiktok", "4_prontos_youtube_longo", "assets"):
+    os.makedirs(pasta, exist_ok=True)
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/shorts", StaticFiles(directory="3_prontos_shorts_tiktok"), name="shorts")
+app.mount("/longos", StaticFiles(directory="4_prontos_youtube_longo"), name="longos")
+app.mount("/assets_files", StaticFiles(directory="assets"), name="assets_files")
+
+ESTADO = {
+    "status": "ocioso",
+    "etapa": "Ocioso",
+    "progresso": 0,
+    "logs": []
+}
+CLIENTES_WS = set()
+LOCK_TAREFA = threading.Lock()
+PROCESSOS_ATIVOS = set()
+
+
+def _registrar_subprocess_cancelavel():
+    def run_cancelavel(*args, **kwargs):
+        if hasattr(motor, "verificar_cancelamento"):
+            motor.verificar_cancelamento()
+        capture = kwargs.pop("capture_output", False)
+        check = kwargs.pop("check", False)
+        input_data = kwargs.pop("input", None)
+        if input_data is not None:
+            kwargs["stdin"] = subprocess.PIPE
+        if capture:
+            kwargs.setdefault("stdout", subprocess.PIPE)
+            kwargs.setdefault("stderr", subprocess.PIPE)
+
+        proc = subprocess.Popen(*args, **kwargs)
+        PROCESSOS_ATIVOS.add(proc)
+        try:
+            first_pass = True
+            while proc.poll() is None:
+                if hasattr(motor, "CANCELAR_EVENTO") and motor.CANCELAR_EVENTO.is_set():
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=2)
+                    except Exception:
+                        proc.kill()
+                    raise motor.TarefaCanceladaError("Subprocesso interrompido pelo usuário.")
+                try:
+                    out, err = proc.communicate(input=input_data if first_pass else None, timeout=0.35)
+                    first_pass = False
+                    if check and proc.returncode != 0:
+                        raise subprocess.CalledProcessError(proc.returncode, proc.args, output=out, stderr=err)
+                    return subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
+                except subprocess.TimeoutExpired:
+                    first_pass = False
+                    continue
+            out, err = proc.communicate()
+            if check and proc.returncode != 0:
+                raise subprocess.CalledProcessError(proc.returncode, proc.args, output=out, stderr=err)
+            return subprocess.CompletedProcess(proc.args, proc.returncode, out, err)
+        finally:
+            PROCESSOS_ATIVOS.discard(proc)
+
+    subprocess.run = run_cancelavel
+
+
+_registrar_subprocess_cancelavel()
+
+
+def registrar_log(mensagem: str, progresso: Optional[int] = None, etapa: Optional[str] = None, status: Optional[str] = None):
+    if progresso is not None:
+        ESTADO["progresso"] = max(0, min(100, int(progresso)))
+    if etapa is not None:
+        ESTADO["etapa"] = etapa
+    if status is not None:
+        ESTADO["status"] = status
+    if mensagem:
+        ESTADO["logs"].append(mensagem)
+        if len(ESTADO["logs"]) > 250:
+            ESTADO["logs"] = ESTADO["logs"][-250:]
+        print(mensagem)
+
+
+class PipelineRequest(BaseModel):
+    modo: str = "link"  # link | local | render_shorts | longo
+    url: str = ""
+    urls_lote: List[str] = []
+    trecho: str = ""
+    qualidade: str = "1"
+    qtd_shorts: int = 10
+    tema: str = ""
+    cold_open: bool = True
+    gerar_longo: bool = False
+    minutos_longo: int = 10
+    modo_voz_longo: str = "rascunho"
+    modo_sem_cam: str = "1"
+    refazer_existentes: bool = False
+
+
+class DarkVideoRequest(BaseModel):
+    tema: str
+    duracao_seg: int = 60
+    midia_fundo: str = ""
+
+
+class RebrandRequest(BaseModel):
+    entrada: str
+    hook: str = ""
+    ja_tem_legenda: bool = False
+    formato: str = "1"
+
+
+class ConfigUpdateRequest(BaseModel):
+    config: dict
+
+
+class PerfilRequest(BaseModel):
+    nome_perfil: str
+    dados: Optional[dict] = None
+
+
+class AbrirPastaRequest(BaseModel):
+    pasta_short: str
+
+
+def _extrair_lista_urls(req: PipelineRequest) -> List[str]:
+    brutas = list(req.urls_lote or [])
+    if req.url:
+        for linha in req.url.splitlines():
+            for parte in linha.split(","):
+                u = parte.strip()
+                if u:
+                    brutas.append(u)
+    unicas = []
+    for u in brutas:
+        if u not in unicas:
+            unicas.append(u)
+    return unicas
+
+
+def _executar_pipeline_worker(req: PipelineRequest):
+    try:
+        motor.CANCELAR_EVENTO.clear()
+        registrar_log("Iniciando pipeline...", progresso=5, etapa="Preparando", status="executando")
+
+        if req.modo == "render_shorts":
+            registrar_log("Renderizando Shorts 9:16...", progresso=30, etapa="Renderizando 9:16")
+            motor.converter_para_shorts_tiktok_com_legenda(
+                modo_sem_cam_pre=req.modo_sem_cam,
+                refazer_existentes_pre=req.refazer_existentes
+            )
+            registrar_log("Renderização 9:16 concluída!", progresso=100, etapa="Concluído", status="concluido")
+            return
+
+        if req.modo == "link":
+            lista_urls = _extrair_lista_urls(req)
+            if not lista_urls:
+                registrar_log("Erro: Nenhum link informado.", progresso=0, etapa="Erro", status="erro")
+                return
+
+            total_u = len(lista_urls)
+            for idx_u, url_item in enumerate(lista_urls):
+                motor.verificar_cancelamento()
+                base_pct = int((idx_u / total_u) * 85) + 5
+                registrar_log(f"[{idx_u+1}/{total_u}] Baixando mídia: {url_item}", progresso=base_pct, etapa=f"Fila {idx_u+1}/{total_u}")
+                arq = motor.baixar_gameplay(url_pre=url_item, qual_pre=req.qualidade, trecho_pre=req.trecho.strip())
+                if not arq or not os.path.exists(arq):
+                    registrar_log(f"Aviso: Falha ao baixar {url_item}, pulando...", progresso=base_pct + 3)
+                    continue
+
+                registrar_log(f"[{idx_u+1}/{total_u}] Analisando cortes com IA...", progresso=base_pct + 6, etapa="Análise IA")
+                motor.gerar_cortes_ia_whisper_ollama(
+                    videos_pre_selecionados=[arq],
+                    qtd_pre=req.qtd_shorts,
+                    tema_pre=req.tema.strip(),
+                    cold_open_pre=req.cold_open
+                )
+
+                registrar_log(f"[{idx_u+1}/{total_u}] Renderizando Shorts 9:16...", progresso=base_pct + 12, etapa="Renderizando 9:16")
+                motor.converter_para_shorts_tiktok_com_legenda(
+                    modo_sem_cam_pre=req.modo_sem_cam,
+                    refazer_existentes_pre=req.refazer_existentes
+                )
+
+                if req.gerar_longo:
+                    registrar_log(f"[{idx_u+1}/{total_u}] Gerando vídeo longo 16:9...", progresso=base_pct + 16, etapa="Vídeo Longo 16:9")
+                    motor.gerar_video_longo_monetizavel(
+                        videos_pre_selecionados=[arq],
+                        minutos_pre=req.minutos_longo,
+                        limpar_auto=True,
+                        modo_voz_pre=req.modo_voz_longo
+                    )
+
+            registrar_log("Fila de processamento concluída!", progresso=100, etapa="Concluído", status="concluido")
+            return
+
+        videos_alvo = sorted(glob.glob("1_brutos/*.mp4"), key=os.path.getmtime, reverse=True)
+        if not videos_alvo:
+            registrar_log("Nenhum arquivo .mp4 encontrado em 1_brutos/.", progresso=0, etapa="Erro", status="erro")
+            return
+
+        if req.modo == "longo":
+            registrar_log("Gerando vídeo longo 16:9...", progresso=35, etapa="Vídeo Longo 16:9")
+            motor.gerar_video_longo_monetizavel(
+                videos_pre_selecionados=videos_alvo,
+                minutos_pre=req.minutos_longo,
+                limpar_auto=True,
+                modo_voz_pre=req.modo_voz_longo
+            )
+            registrar_log("Vídeo longo 16:9 finalizado!", progresso=100, etapa="Concluído", status="concluido")
+            return
+
+        registrar_log("Executando análise multimodal (Whisper + Sinais + LLM)...", progresso=30, etapa="Análise IA")
+        motor.gerar_cortes_ia_whisper_ollama(
+            videos_pre_selecionados=videos_alvo,
+            qtd_pre=req.qtd_shorts,
+            tema_pre=req.tema.strip(),
+            cold_open_pre=req.cold_open
+        )
+        registrar_log("Renderizando Shorts verticais 9:16...", progresso=70, etapa="Renderizando 9:16")
+        motor.converter_para_shorts_tiktok_com_legenda(
+            modo_sem_cam_pre=req.modo_sem_cam,
+            refazer_existentes_pre=req.refazer_existentes
+        )
+        if req.gerar_longo:
+            registrar_log("Gerando vídeo longo 16:9...", progresso=88, etapa="Vídeo Longo 16:9")
+            motor.gerar_video_longo_monetizavel(
+                videos_pre_selecionados=videos_alvo,
+                minutos_pre=req.minutos_longo,
+                limpar_auto=True,
+                modo_voz_pre=req.modo_voz_longo
+            )
+        registrar_log("Pipeline finalizado com sucesso!", progresso=100, etapa="Concluído", status="concluido")
+
+    except Exception as exc:
+        if isinstance(exc, motor.TarefaCanceladaError):
+            registrar_log("Processamento cancelado pelo usuário.", progresso=0, etapa="Cancelado", status="cancelado")
+        else:
+            registrar_log(f"Erro durante a execução: {exc}", progresso=0, etapa="Erro", status="erro")
+    finally:
+        if LOCK_TAREFA.locked():
+            LOCK_TAREFA.release()
+
+
+def _executar_dark_worker(req: DarkVideoRequest):
+    try:
+        motor.CANCELAR_EVENTO.clear()
+        registrar_log(f"Gerando roteiro e narração Dark sobre: {req.tema}", progresso=25, etapa="Gerador Dark IA", status="executando")
+        pasta = motor.gerar_video_dark_por_tema(
+            tema=req.tema.strip(),
+            duracao_alvo_seg=req.duracao_seg,
+            midia_fundo_custom=req.midia_fundo.strip()
+        )
+        if pasta:
+            registrar_log(f"Vídeo Dark renderizado em: {pasta}", progresso=100, etapa="Concluído", status="concluido")
+        else:
+            registrar_log("Não foi possível gerar o vídeo Dark.", progresso=0, etapa="Erro", status="erro")
+    except Exception as exc:
+        if isinstance(exc, motor.TarefaCanceladaError):
+            registrar_log("Geração Dark cancelada pelo usuário.", progresso=0, etapa="Cancelado", status="cancelado")
+        else:
+            registrar_log(f"Erro no Gerador Dark: {exc}", progresso=0, etapa="Erro", status="erro")
+    finally:
+        if LOCK_TAREFA.locked():
+            LOCK_TAREFA.release()
+
+
+def _executar_rebrand_worker(req: RebrandRequest):
+    try:
+        motor.CANCELAR_EVENTO.clear()
+        registrar_log("Iniciando edição/rebrand do vídeo avulso...", progresso=25, etapa="Editando Avulso", status="executando")
+        pasta = motor.editar_video_avulso_existente(
+            entrada_pre=req.entrada,
+            hook_pre=req.hook,
+            ja_tem_legenda_pre=req.ja_tem_legenda,
+            formato_pre=req.formato
+        )
+        if pasta:
+            registrar_log(f"Vídeo avulso pronto em: {pasta}", progresso=100, etapa="Concluído", status="concluido")
+        else:
+            registrar_log("Não foi possível processar o vídeo informado.", progresso=0, etapa="Erro", status="erro")
+    except Exception as exc:
+        if isinstance(exc, motor.TarefaCanceladaError):
+            registrar_log("Edição avulsa cancelada pelo usuário.", progresso=0, etapa="Cancelado", status="cancelado")
+        else:
+            registrar_log(f"Erro no rebrand: {exc}", progresso=0, etapa="Erro", status="erro")
+    finally:
+        if LOCK_TAREFA.locked():
+            LOCK_TAREFA.release()
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    html_path = os.path.join("static", "index.html")
+    if os.path.exists(html_path):
+        with open(html_path, "r", encoding="utf-8") as f:
+            return f.read()
+    return "<h1>AI Video Clipper Studio</h1>"
+
+
+@app.get("/api/status")
+def api_status():
+    return ESTADO
+
+
+@app.post("/api/executar")
+def api_executar(req: PipelineRequest):
+    if not LOCK_TAREFA.acquire(blocking=False):
+        return JSONResponse(status_code=409, content={"ok": False, "erro": "Já existe uma tarefa em execução."})
+    ESTADO["logs"] = []
+    threading.Thread(target=_executar_pipeline_worker, args=(req,), daemon=True).start()
+    return {"ok": True}
+
+
+@app.post("/api/gerar-dark")
+def api_gerar_dark(req: DarkVideoRequest):
+    if not req.tema.strip():
+        return JSONResponse(status_code=400, content={"ok": False, "erro": "Informe um tema para o roteiro."})
+    if not LOCK_TAREFA.acquire(blocking=False):
+        return JSONResponse(status_code=409, content={"ok": False, "erro": "Já existe uma tarefa em execução."})
+    ESTADO["logs"] = []
+    threading.Thread(target=_executar_dark_worker, args=(req,), daemon=True).start()
+    return {"ok": True}
+
+
+@app.post("/api/rebrand")
+def api_rebrand(req: RebrandRequest):
+    if not LOCK_TAREFA.acquire(blocking=False):
+        return JSONResponse(status_code=409, content={"ok": False, "erro": "Já existe uma tarefa em execução."})
+    ESTADO["logs"] = []
+    threading.Thread(target=_executar_rebrand_worker, args=(req,), daemon=True).start()
+    return {"ok": True}
+
+
+@app.post("/api/cancelar")
+def api_cancelar():
+    motor.CANCELAR_EVENTO.set()
+    for proc in list(PROCESSOS_ATIVOS):
+        try:
+            proc.terminate()
+        except Exception:
+            pass
+    registrar_log("Sinal de cancelamento acionado. Encerrando etapa atual...", etapa="Cancelando...", status="cancelando")
+    return {"ok": True}
+
+
+@app.get("/api/hardware")
+def api_hardware():
+    hw = detectar_hardware_e_recomendar()
+    perfis = motor.carregar_perfis_canais()
+    return {"hardware": hw, "config_atual": motor.CFG, "perfis": perfis}
+
+
+@app.post("/api/hardware/aplicar-preset")
+def api_aplicar_preset():
+    hw = detectar_hardware_e_recomendar()
+    nova_cfg = aplicar_preset_hardware(motor.ARQUIVO_CONFIG, hw["preset_recomendado"])
+    motor.CFG.clear()
+    motor.CFG.update(nova_cfg)
+    return {"ok": True, "hardware": hw, "config_atual": motor.CFG}
+
+
+@app.post("/api/config")
+def api_salvar_config(req: ConfigUpdateRequest):
+    motor.CFG.update(req.config)
+    os.makedirs("assets", exist_ok=True)
+    with open(motor.ARQUIVO_CONFIG, "w", encoding="utf-8") as f:
+        json.dump(motor.CFG, f, ensure_ascii=False, indent=2)
+    perfil_nome = motor.CFG.get("perfil_ativo") or motor.CFG.get("channel_name") or "Canal Principal"
+    perfis = motor.carregar_perfis_canais()
+    perfis[perfil_nome] = motor._campos_perfil_de_cfg(motor.CFG)
+    motor.salvar_perfis_canais(perfis)
+    return {"ok": True, "config_atual": motor.CFG, "perfis": perfis}
+
+
+@app.post("/api/perfis/salvar")
+def api_salvar_perfil(req: PerfilRequest):
+    nome = req.nome_perfil.strip()
+    if not nome:
+        return JSONResponse(status_code=400, content={"ok": False, "erro": "Nome de perfil inválido."})
+    perfis = motor.carregar_perfis_canais()
+    base_dados = req.dados if req.dados else motor._campos_perfil_de_cfg(motor.CFG)
+    perfis[nome] = {**motor._campos_perfil_de_cfg(motor.CFG), **base_dados}
+    motor.salvar_perfis_canais(perfis)
+    return {"ok": True, "perfis": perfis}
+
+
+@app.post("/api/perfis/ativar")
+def api_ativar_perfil(req: PerfilRequest):
+    nome = req.nome_perfil.strip()
+    perfis = motor.carregar_perfis_canais()
+    if nome not in perfis:
+        return JSONResponse(status_code=404, content={"ok": False, "erro": "Perfil não encontrado."})
+    motor.CFG["perfil_ativo"] = nome
+    motor.CFG.update(perfis[nome])
+    with open(motor.ARQUIVO_CONFIG, "w", encoding="utf-8") as f:
+        json.dump(motor.CFG, f, ensure_ascii=False, indent=2)
+    return {"ok": True, "config_atual": motor.CFG, "perfis": perfis}
+
+
+@app.post("/api/upload-asset")
+async def api_upload_asset(tipo: str = Form(...), arquivo: UploadFile = File(...)):
+    mapa = {
+        "logo": "logo_circular.png",
+        "banner": "banner_marca.png",
+        "fundo": "fundo_tema.png",
+        "sfx": "whoosh.mp3",
+        "bgm": "trilha_fundo.mp3"
+    }
+    destino_nome = mapa.get(tipo, arquivo.filename)
+    destino = os.path.join("assets", destino_nome)
+    with open(destino, "wb") as f:
+        shutil.copyfileobj(arquivo.file, f)
+    if tipo == "bgm":
+        motor.CFG["bgm_path"] = destino
+        with open(motor.ARQUIVO_CONFIG, "w", encoding="utf-8") as fc:
+            json.dump(motor.CFG, fc, ensure_ascii=False, indent=2)
+    return {"ok": True, "arquivo": destino}
+
+
+@app.post("/api/abrir-pasta")
+def api_abrir_pasta(req: AbrirPastaRequest):
+    nome_limpo = os.path.basename(req.pasta_short)
+    pasta_abs = os.path.abspath(os.path.join("3_prontos_shorts_tiktok", nome_limpo))
+    if not os.path.exists(pasta_abs):
+        return JSONResponse(status_code=404, content={"ok": False, "erro": "Pasta não encontrada."})
+    if sys.platform == "win32":
+        os.startfile(pasta_abs)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", pasta_abs])
+    else:
+        subprocess.Popen(["xdg-open", pasta_abs])
+    return {"ok": True, "caminho": pasta_abs}
+
+
+@app.get("/api/shorts")
+def api_listar_shorts():
+    itens = []
+    for pasta in sorted(glob.glob("3_prontos_shorts_tiktok/*"), key=os.path.getmtime, reverse=True):
+        if not os.path.isdir(pasta):
+            continue
+        nome = os.path.basename(pasta)
+        vid_a = os.path.join(pasta, "video_final.mp4")
+        if not os.path.exists(vid_a):
+            continue
+        vid_b = os.path.join(pasta, "video_final_B.mp4")
+        capa = os.path.join(pasta, "capa.jpg")
+        meta_path = os.path.join(pasta, "metadados.json")
+        meta = {}
+        if os.path.exists(meta_path):
+            try:
+                with open(meta_path, "r", encoding="utf-8") as f:
+                    meta = json.load(f)
+            except Exception:
+                pass
+        itens.append({
+            "pasta": nome,
+            "video_a": f"/shorts/{nome}/video_final.mp4",
+            "video_b": f"/shorts/{nome}/video_final_B.mp4" if os.path.exists(vid_b) else None,
+            "capa": f"/shorts/{nome}/capa.jpg" if os.path.exists(capa) else None,
+            "score": meta.get("virality_score", 0),
+            "tipo": meta.get("tipo", "geral"),
+            "hook_a": meta.get("hook", nome),
+            "hook_b": meta.get("hook_alternativo_ab", ""),
+            "titulo_youtube": meta.get("titulo_youtube", ""),
+            "descricao_youtube": meta.get("descricao_youtube", ""),
+            "legenda_tiktok": meta.get("legenda_tiktok", ""),
+            "hashtags": meta.get("hashtags", ""),
+            "motivo": meta.get("motivo_viral", "")
+        })
+    return {"shorts": itens}
+
+
+@app.websocket("/ws/progresso")
+async def ws_progresso(websocket: WebSocket):
+    await websocket.accept()
+    CLIENTES_WS.add(websocket)
+    try:
+        while True:
+            await websocket.send_json(ESTADO)
+            await asyncio.sleep(0.8)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        CLIENTES_WS.discard(websocket)
+
+
+if __name__ == "__main__":
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+    def _silenciar_reset_win(loop, context):
+        if isinstance(context.get("exception"), ConnectionResetError):
+            return
+        loop.default_exception_handler(context)
+
+    threading.Timer(1.2, lambda: webbrowser.open("http://127.0.0.1:8000")).start()
+    config_uv = uvicorn.Config(app, host="127.0.0.1", port=8000, log_level="warning")
+    server_uv = uvicorn.Server(config_uv)
+
+    orig_startup = server_uv.startup
+    async def _startup_com_handler(*args, **kwargs):
+        await orig_startup(*args, **kwargs)
+        asyncio.get_running_loop().set_exception_handler(_silenciar_reset_win)
+    server_uv.startup = _startup_com_handler
+
+    asyncio.run(server_uv.serve())
