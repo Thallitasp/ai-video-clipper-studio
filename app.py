@@ -19,6 +19,11 @@ import extensao_studio as ext
 import inicializar as motor
 from hardware_optimizer import aplicar_preset_hardware, detectar_hardware_e_recomendar
 
+from pydantic import BaseModel, Field, model_validator
+
+from core_pipeline.perfis_nicho import obter_perfil_nicho
+
+
 app = FastAPI(title="AI Video Clipper Studio", version="1.3.0")
 
 ARQUIVO_FILA = os.path.join("assets", "fila_pipeline.json")
@@ -183,6 +188,13 @@ class ConfigSchema(BaseModel):
     voz_narracao_es: Optional[str] = None
     initial_prompt_whisper: Optional[str] = None
     palavras_por_bloco_legenda: Optional[int] = Field(default=None, ge=1, le=12)
+
+    @model_validator(mode="after")
+    def sincronizar_hashtags_nicho(self) -> "ConfigSchema":
+        if self.niche_preset and not (self.default_hashtags and self.default_hashtags.strip()):
+            perfil = obter_perfil_nicho(self.niche_preset)
+            self.default_hashtags = perfil.get("hashtags_padrao", "")
+        return self
 
 
 class ConfigUpdateRequest(BaseModel):
@@ -676,3 +688,36 @@ if __name__ == "__main__":
 
     server_uv.startup = _startup_com_handler
     asyncio.run(server_uv.serve())
+
+class ExecutarRequest(BaseModel):
+modo: str = "link"
+url: str = ""
+qtd_shorts: int = 6
+trecho: str = ""
+tema: str = ""
+gerar_longo: bool = False
+videos_selecionados: List[str] = Field(default_factory=list)
+
+
+@app.get("/api/brutos")
+def api_listar_brutos() -> Dict[str, Any]:
+    pasta_brutos = "1_brutos"
+    extensoes_validas = (".mp4", ".mkv", ".mov", ".webm", ".avi")
+    os.makedirs(pasta_brutos, exist_ok=True)
+    arquivos: List[str] = []
+    for ext in extensoes_validas:
+        arquivos.extend(glob.glob(os.path.join(pasta_brutos, f"*{ext}")))
+
+    arquivos_ordenados = sorted(set(arquivos), key=os.path.getmtime, reverse=True)
+    itens: List[Dict[str, Any]] = []
+    for caminho in arquivos_ordenados:
+        try:
+            stat = os.stat(caminho)
+            itens.append({
+                "caminho": caminho,
+                "nome": os.path.basename(caminho),
+                "tamanho_mb": round(stat.st_size / (1024 * 1024), 1),
+            })
+        except OSError:
+            continue
+    return {"videos": itens}

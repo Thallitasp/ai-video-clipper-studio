@@ -4,745 +4,446 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Video Clipper Studio</title>
-  <style>
-    :root {
-      --bg: #08090f;
-      --card: #10121c;
-      --card-alt: #161927;
-      --border: #23273d;
-      --text: #f3f5ff;
-      --muted: #8f96b8;
-      --cyan: #00f5ff;
-      --pink: #ff1493;
-      --danger: #ff2e5b;
-      --green: #14ff72;
-      --amber: #ffb800;
-    }
-    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 24px 32px; }
-    .container { max-width: 1200px; margin: 0 auto; }
-
-    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 14px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 14px; }
-    .logo-badge {
-      width: 44px; height: 44px; border-radius: 12px;
-      background: linear-gradient(135deg, var(--cyan), var(--pink));
-      display: flex; align-items: center; justify-content: center;
-      font-weight: 900; color: #08090f; font-size: 16px;
-    }
-    .brand h1 { margin: 0; font-size: 21px; font-weight: 800; }
-    .brand h1 span { color: var(--cyan); }
-    .brand p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
-
-    .top-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .perfil-box {
-      display: flex; align-items: center; gap: 8px;
-      background: var(--card); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 12px; font-size: 12.5px;
-    }
-    .perfil-box select {
-      background: var(--bg); border: 1px solid var(--border); color: var(--cyan);
-      padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 12.5px; width: auto;
-    }
-
-    .status-pill {
-      display: flex; align-items: center; gap: 8px;
-      background: var(--card); border: 1px solid var(--border);
-      padding: 8px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
-    }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
-    .dot.running { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); animation: pulse 1.2s infinite; }
-    .dot.canceling { background: var(--amber); animation: pulse 0.8s infinite; }
-    .dot.error { background: var(--danger); }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-
-    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 24px; flex-wrap: wrap; }
-    .tab-btn {
-      background: transparent; border: none; color: var(--muted);
-      padding: 12px 16px; font-size: 14px; font-weight: 600;
-      cursor: pointer; border-bottom: 2px solid transparent; transition: 0.2s;
-    }
-    .tab-btn:hover { color: var(--text); }
-    .tab-btn.active { color: var(--cyan); border-bottom-color: var(--cyan); }
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
-
-    .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 24px; margin-bottom: 20px;
-    }
-    .card h2 { margin: 0 0 18px; font-size: 17px; }
-
-    .mode-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
-    .mode-btn {
-      background: var(--bg); border: 1px solid var(--border);
-      color: var(--text); padding: 13px 12px; border-radius: 10px;
-      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: 0.2s;
-    }
-    .mode-btn.active { border-color: var(--cyan); background: rgba(0, 245, 255, 0.08); color: var(--cyan); }
-
-    label { display: block; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
-    input[type="text"], input[type="number"], select, textarea {
-      width: 100%; background: var(--bg); border: 1px solid var(--border);
-      color: var(--text); padding: 11px 14px; border-radius: 10px;
-      font-size: 14px; outline: none;
-    }
-    textarea { min-height: 82px; resize: vertical; }
-    input:focus, select:focus, textarea:focus { border-color: var(--cyan); }
-
-    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 16px; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
-
-    .actions-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 22px; gap: 14px; flex-wrap: wrap; }
-    .checkbox-label { display: flex; align-items: center; gap: 9px; font-size: 13.5px; color: var(--text); cursor: pointer; margin: 0; }
-    .checkbox-label input { width: 16px; height: 16px; accent-color: var(--cyan); }
-
-    .btn-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .btn-primary {
-      background: linear-gradient(90deg, var(--pink), var(--cyan));
-      color: #08090f; border: none; padding: 12px 24px;
-      border-radius: 10px; font-weight: 800; font-size: 14px; cursor: pointer;
-    }
-    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-cancel {
-      display: none; background: var(--danger); color: #fff;
-      border: none; padding: 12px 20px; border-radius: 10px;
-      font-weight: 700; font-size: 14px; cursor: pointer;
-    }
-    .btn-secondary {
-      background: var(--card-alt); color: var(--text);
-      border: 1px solid var(--border); padding: 8px 14px;
-      border-radius: 9px; font-weight: 600; font-size: 12.5px; cursor: pointer;
-    }
-    .btn-secondary:hover { border-color: var(--cyan); color: var(--cyan); }
-
-    .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .progress-bar-bg { width: 100%; height: 8px; background: var(--bg); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
-    .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--pink)); transition: width 0.35s ease; }
-    .log-box {
-      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px 14px; font-family: Consolas, monospace; font-size: 12.5px;
-      color: var(--muted); max-height: 180px; overflow-y: auto; line-height: 1.5;
-    }
-
-    .shorts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
-    .short-card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .short-card video { width: 100%; max-height: 410px; border-radius: 10px; background: #000; }
-    .badge-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-    .score-tag { background: rgba(0, 245, 255, 0.14); color: var(--cyan); padding: 3px 9px; border-radius: 6px; font-weight: 700; }
-    .ab-switch { display: flex; gap: 6px; }
-    .ab-btn {
-      background: var(--bg); border: 1px solid var(--border); color: var(--muted);
-      padding: 4px 10px; border-radius: 6px; font-size: 11.5px; cursor: pointer;
-    }
-    .ab-btn.active { border-color: var(--pink); color: var(--pink); font-weight: 700; }
-
-    @media (max-width: 780px) { .mode-grid, .row-3, .row-2 { grid-template-columns: 1fr; } }
-  </style>
+  <link rel="stylesheet" href="/static/studio.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
-<body>
-  <div class="container">
-    <div class="topbar">
-      <div class="brand">
-        <div class="logo-badge">AI</div>
+<body data-theme="light">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <div class="brand-mark" aria-hidden="true">
+          <i data-lucide="film" width="18" height="18" stroke-width="1.75"></i>
+        </div>
         <div>
-          <h1>AI Video Clipper <span>Studio</span></h1>
-          <p>Pipeline Multimodal Local • Whisper + Ollama + FFmpeg GPU</p>
+          <h1 class="brand-title">AI Video Clipper Studio</h1>
+          <p class="brand-subtitle">Pipeline local de cortes, séries e renderização • Whisper, Ollama e FFmpeg</p>
         </div>
       </div>
 
-      <div class="top-controls">
-        <div class="perfil-box">
-          <span style="color:var(--muted);">Perfil:</span>
-          <select id="top-perfil-select" onchange="trocarPerfilRapido(this.value)"></select>
+      <div class="topbar-actions">
+        <div class="control-chip">
+          <span>Tema</span>
+          <select id="top-tema-select" class="p-select" onchange="aplicarTemaVisual(this.value, true)">
+            <option value="light">Claro</option>
+            <option value="dark">Escuro</option>
+            <option value="vicecity">GTA VI (Vice City)</option>
+          </select>
         </div>
-        <div class="status-pill">
-          <span id="status-dot" class="dot"></span>
+        <div class="control-chip">
+          <span>Perfil do canal</span>
+          <select id="top-perfil-select" class="p-select" onchange="trocarPerfilRapido(this.value)"></select>
+        </div>
+        <div class="status-indicator">
+          <span id="status-dot" class="status-dot"></span>
           <span id="status-text">Ocioso</span>
         </div>
       </div>
-    </div>
+    </header>
 
-    <div class="tabs">
-      <button class="tab-btn active" onclick="abrirAba('projeto', this)">Novo Projeto</button>
-      <button class="tab-btn" onclick="abrirAba('shorts', this)">Estúdio Shorts & A/B</button>
-      <button class="tab-btn" onclick="abrirAba('dark', this)">Séries & Storyboard IA</button>
-      <button class="tab-btn" onclick="abrirAba('rebrand', this)">Rebrand Avulso</button>
-      <button class="tab-btn" onclick="abrirAba('hardware', this)">Otimizador de PC</button>
-      <button class="tab-btn" onclick="abrirAba('identidade', this)">Identidade & Nicho</button>
-    </div>
+    <nav class="nav-tabs" aria-label="Seções do estúdio">
+      <button type="button" class="nav-tab is-active" onclick="abrirAba('projeto', this)">
+        <i data-lucide="layers" width="15" height="15" stroke-width="1.75"></i>
+        <span>Novo Projeto</span>
+      </button>
+      <button type="button" class="nav-tab" onclick="abrirAba('shorts', this)">
+        <i data-lucide="scissors" width="15" height="15" stroke-width="1.75"></i>
+        <span>Shorts &amp; Teste A/B</span>
+      </button>
+      <button type="button" class="nav-tab" onclick="abrirAba('dark', this)">
+        <i data-lucide="clapperboard" width="15" height="15" stroke-width="1.75"></i>
+        <span>Séries &amp; Storyboard</span>
+      </button>
+      <button type="button" class="nav-tab" onclick="abrirAba('rebrand', this)">
+        <i data-lucide="wand-2" width="15" height="15" stroke-width="1.75"></i>
+        <span>Rebrand Avulso</span>
+      </button>
+      <button type="button" class="nav-tab" onclick="abrirAba('hardware', this)">
+        <i data-lucide="cpu" width="15" height="15" stroke-width="1.75"></i>
+        <span>Hardware</span>
+      </button>
+      <button type="button" class="nav-tab" onclick="abrirAba('identidade', this)">
+        <i data-lucide="sliders" width="15" height="15" stroke-width="1.75"></i>
+        <span>Identidade &amp; Nicho</span>
+      </button>
+    </nav>
 
-    <!-- ABA 1: NOVO PROJETO & FILA EM LOTE -->
-    <div id="tab-projeto" class="tab-panel active">
-      <div class="card">
-        <h2>Gerar Cortes & Vídeos (Suporta Fila de Múltiplos Links)</h2>
-        <div class="mode-grid">
-          <button class="mode-btn active" data-modo="link" onclick="selecionarModo('link', this)">Link / Fila Turbo</button>
-          <button class="mode-btn" data-modo="local" onclick="selecionarModo('local', this)">Vídeo Local</button>
-          <button class="mode-btn" data-modo="render_shorts" onclick="selecionarModo('render_shorts', this)">Só Renderizar 9:16</button>
-          <button class="mode-btn" data-modo="longo" onclick="selecionarModo('longo', this)">Vídeo Longo 16:9</button>
-        </div>
-
-        <div id="campo-link">
-          <label>Link(s) da Live ou Vídeo (YouTube, Twitch, Kick — 1 link por linha para processar em fila)</label>
-          <textarea id="inp-url" placeholder="https://www.youtube.com/watch?v=...&#10;https://www.youtube.com/watch?v=..."></textarea>
-        </div>
-
-        <div class="row-3">
+    <!-- ABA 1: NOVO PROJETO -->
+    <section id="tab-projeto" class="tab-panel is-active">
+      <div class="p-card">
+        <div class="card-header">
           <div>
-            <label>Qtd. de Shorts por Vídeo</label>
-            <input type="number" id="inp-qtd" value="10" min="1" max="50" />
-          </div>
-          <div>
-            <label>Trecho (Opcional)</label>
-            <input type="text" id="inp-trecho" placeholder="00:15:00-01:00:00" />
-          </div>
-          <div>
-            <label>Filtro de Tema (Opcional)</label>
-            <input type="text" id="inp-tema" placeholder="perseguição, humor, destaque..." />
+            <h2 class="card-title">Fila de Processamento e Cortes</h2>
+            <p class="card-desc">Informe um ou mais links por linha ou processe arquivos locais já baixados.</p>
           </div>
         </div>
 
-        <div class="actions-bar">
-          <label class="checkbox-label">
+        <div class="mode-selector" role="group" aria-label="Modo de execução">
+          <button type="button" class="mode-option is-active" data-modo="link" onclick="selecionarModo('link', this)">
+            <i data-lucide="link-2" width="15" height="15" stroke-width="1.75"></i>
+            <span>Link / Fila</span>
+          </button>
+          <button type="button" class="mode-option" data-modo="local" onclick="selecionarModo('local', this)">
+            <i data-lucide="hard-drive" width="15" height="15" stroke-width="1.75"></i>
+            <span>Vídeo Local</span>
+          </button>
+          <button type="button" class="mode-option" data-modo="render_shorts" onclick="selecionarModo('render_shorts', this)">
+            <i data-lucide="smartphone" width="15" height="15" stroke-width="1.75"></i>
+            <span>Renderizar 9:16</span>
+          </button>
+          <button type="button" class="mode-option" data-modo="longo" onclick="selecionarModo('longo', this)">
+            <i data-lucide="monitor-play" width="15" height="15" stroke-width="1.75"></i>
+            <span>Compilado 16:9</span>
+          </button>
+        </div>
+
+        <div id="campo-link" class="field-group">
+          <label class="field-label" for="inp-url">URLs de origem (um link por linha)</label>
+          <textarea id="inp-url" class="p-textarea" placeholder="https://www.youtube.com/watch?v=..."></textarea>
+        </div>
+
+        <div id="campo-local" class="field-group" style="display:none;">
+          <div class="card-header" style="margin-bottom:6px;">
+            <label class="field-label" style="margin:0;">Vídeos baixados em 1_brutos/ (marque os que deseja cortar)</label>
+            <button type="button" class="p-button p-button-secondary p-button-sm" onclick="carregarVideosBrutos()">
+              <i data-lucide="refresh-cw" width="13" height="13" stroke-width="1.75"></i>
+              <span>Atualizar lista</span>
+            </button>
+          </div>
+          <div id="lista-videos-locais" class="local-videos-box">
+            <span class="field-hint">Carregando vídeos de 1_brutos/...</span>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="inp-qtd">Quantidade de cortes</label>
+            <input type="number" id="inp-qtd" class="p-inputtext tabular-num" value="6" min="1" max="50" />
+          </div>
+          <div>
+            <label class="field-label" for="inp-trecho">Intervalo (opcional)</label>
+            <input type="text" id="inp-trecho" class="p-inputtext mono" placeholder="00:10:00-00:45:00" />
+          </div>
+          <div>
+            <label class="field-label" for="inp-tema">Filtro de tema (opcional)</label>
+            <input type="text" id="inp-tema" class="p-inputtext" placeholder="Ex: lance polêmico, história engraçada" />
+          </div>
+        </div>
+
+        <div class="actions-footer">
+          <label class="checkbox-row">
             <input type="checkbox" id="chk-gerar-longo" />
-            Gerar também Vídeo Longo 16:9 com Teaser + Capítulos
+            <span>Gerar também compilado longo 16:9</span>
           </label>
-          <div class="btn-group">
-            <button id="btn-cancelar" class="btn-cancel" onclick="cancelarPipeline()">Cancelar</button>
-            <button id="btn-iniciar" class="btn-primary" onclick="iniciarPipeline()">Iniciar Pipeline</button>
+
+          <div class="button-row">
+            <button type="button" id="btn-cancelar" class="p-button p-button-danger" style="display:none;" onclick="cancelarPipeline()">
+              <i data-lucide="square" width="14" height="14" stroke-width="2"></i>
+              <span>Cancelar</span>
+            </button>
+            <button type="button" id="btn-iniciar" class="p-button p-button-primary" onclick="iniciarPipeline()">
+              <i data-lucide="play" width="14" height="14" stroke-width="2"></i>
+              <span>Executar pipeline</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="progress-header">
-          <strong style="font-size:15px;">Progresso ao Vivo</strong>
-          <span id="prog-pct" style="color:var(--cyan);font-weight:700;font-size:13px;">0%</span>
+      <div class="p-card">
+        <div class="progress-top">
+          <strong>Execução em tempo real</strong>
+          <span id="prog-pct" class="mono tabular-num">0%</span>
         </div>
-        <div class="progress-bar-bg">
-          <div id="prog-fill" class="progress-bar-fill"></div>
+        <div class="p-progressbar">
+          <div id="prog-fill" class="p-progressbar-value"></div>
         </div>
-        <div id="log-box" class="log-box">Aguardando início de tarefa...</div>
+        <div id="log-box" class="console-box">Nenhuma execução ativa no momento.</div>
       </div>
-    </div>
+    </section>
 
-    <!-- ABA 2: ESTÚDIO SHORTS & A/B -->
-    <div id="tab-shorts" class="tab-panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
-        <h2 style="margin:0;font-size:18px;">Shorts Prontos & Teste A/B</h2>
-        <button class="btn-secondary" onclick="carregarShorts()">Atualizar Lista</button>
-      </div>
-      <div id="shorts-grid" class="shorts-grid"></div>
-    </div>
-
-    <!-- ABA 3: SÉRIES & STORYBOARD IA -->
-    <div id="tab-dark" class="tab-panel">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
-          <h2 style="margin:0;">Criador de Séries & Episódios IA (Estilo Storyboard Animado)</h2>
-          <div class="btn-group">
-            <span id="cenas-status-badge" class="score-tag">0 cenas em assets/cenas_episodio</span>
-            <button class="btn-secondary" onclick="abrirPastaCenas()">Abrir Pasta de Cenas</button>
-          </div>
-        </div>
-
-        <div class="row-2">
+    <!-- ABA 2: SHORTS & A/B -->
+    <section id="tab-shorts" class="tab-panel">
+      <div class="p-card">
+        <div class="card-header">
           <div>
-            <label>Nome da Série (Opcional — numera EP. 01, EP. 02... e lembra a história)</label>
-            <input type="text" id="dark-serie" list="lista-series-existentes" placeholder="Ex: Crônicas de Vice City" onchange="preencherElencoSerie()" />
+            <h2 class="card-title">Cortes Gerados e Variações A/B</h2>
+            <p class="card-desc">Revise os vídeos, compare hooks e copie títulos ou legendas antes de publicar.</p>
+          </div>
+          <button type="button" class="p-button p-button-secondary p-button-sm" onclick="carregarShorts()">
+            <i data-lucide="refresh-cw" width="14" height="14" stroke-width="1.75"></i>
+            <span>Atualizar</span>
+          </button>
+        </div>
+        <div id="shorts-grid" class="shorts-list"></div>
+      </div>
+    </section>
+
+    <!-- ABA 3: SÉRIES & STORYBOARD -->
+    <section id="tab-dark" class="tab-panel">
+      <div class="p-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Roteiro, Storyboard e Criação Autoral</h2>
+            <p class="card-desc">Indicado para séries narradas e conteúdo autoral como o canal de evangelho.</p>
+          </div>
+          <div class="button-row">
+            <span id="cenas-status-badge" class="p-tag tabular-num">0 cenas em assets/cenas_episodio</span>
+            <button type="button" class="p-button p-button-secondary p-button-sm" onclick="abrirPastaCenas()">
+              <i data-lucide="folder-open" width="14" height="14" stroke-width="1.75"></i>
+              <span>Abrir pasta de cenas</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="dark-serie">Nome da série (opcional)</label>
+            <input type="text" id="dark-serie" class="p-inputtext" list="lista-series-existentes" placeholder="Ex: Crônicas de Vice City" onchange="preencherElencoSerie()" />
             <datalist id="lista-series-existentes"></datalist>
           </div>
           <div>
-            <label>Tema / Acontecimento deste Episódio</label>
-            <input type="text" id="dark-tema" placeholder="Ex: Lucia e Jason planejam o assalto ao banco central" />
+            <label class="field-label" for="dark-tema">Tema ou passagem do episódio</label>
+            <input type="text" id="dark-tema" class="p-inputtext" placeholder="Ex: Reflexão sobre constância e paciência" />
           </div>
         </div>
 
-        <div style="margin-top:14px;">
-          <label>Bíblia de Elenco & Universo Fixo (mantém personagens e estética consistentes em todas as cenas)</label>
-          <textarea id="dark-elenco" placeholder="Ex: Lucia (mulher latina, jaqueta jeans, cabelo preso) e Jason (boné para trás, camiseta branca), Vice City ao pôr do sol neon, estilo cinematográfico realista..."></textarea>
+        <div class="field-group">
+          <label class="field-label" for="dark-elenco">Direção de arte, personagens ou cenário fixo</label>
+          <textarea id="dark-elenco" class="p-textarea" placeholder="Descreva o visual consistente entre as cenas..."></textarea>
         </div>
 
-        <div class="row-3">
+        <div class="grid-3">
           <div>
-            <label>Duração alvo (segundos)</label>
-            <input type="number" id="dark-duracao" value="60" min="20" max="180" />
+            <label class="field-label" for="dark-duracao">Duração alvo (segundos)</label>
+            <input type="number" id="dark-duracao" class="p-inputtext tabular-num" value="60" min="20" max="180" />
           </div>
           <div>
-            <label>Mídia de Fundo Fallback (Opcional)</label>
-            <input type="text" id="dark-midia" placeholder="Usado se assets/cenas_episodio estiver vazia" />
+            <label class="field-label" for="dark-midia">Mídia de fallback (opcional)</label>
+            <input type="text" id="dark-midia" class="p-inputtext" placeholder="Caminho de imagem ou vídeo base" />
           </div>
           <div style="display:flex;align-items:flex-end;">
-            <label class="checkbox-label">
+            <label class="checkbox-row">
               <input type="checkbox" id="dark-continuidade" checked />
-              Continuar história do episódio anterior
+              <span>Manter continuidade com episódio anterior</span>
             </label>
           </div>
         </div>
 
-        <div class="actions-bar">
-          <button class="btn-secondary" onclick="gerarApenasStoryboard()">1. Gerar Roteiro & Prompts das Cenas</button>
-          <div class="btn-group">
-            <button id="btn-cancelar-dark" class="btn-cancel" onclick="cancelarPipeline()">Cancelar</button>
-            <button id="btn-dark" class="btn-primary" onclick="iniciarDark(false)">2. Renderizar Episódio Completo</button>
+        <div class="actions-footer">
+          <button type="button" class="p-button p-button-secondary" onclick="gerarApenasStoryboard()">
+            <i data-lucide="file-text" width="14" height="14" stroke-width="1.75"></i>
+            <span>Gerar storyboard</span>
+          </button>
+
+          <div class="button-row">
+            <button type="button" id="btn-cancelar-dark" class="p-button p-button-danger" style="display:none;" onclick="cancelarPipeline()">
+              <span>Cancelar</span>
+            </button>
+            <button type="button" id="btn-dark" class="p-button p-button-primary" onclick="iniciarDark(false)">
+              <i data-lucide="video" width="14" height="14" stroke-width="1.75"></i>
+              <span>Renderizar episódio</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div id="storyboard-card" class="card" style="display:none;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;">
+      <div id="storyboard-card" class="p-card" style="display:none;">
+        <div class="card-header">
           <div>
-            <h2 id="sb-titulo" style="margin:0;color:var(--cyan);">Storyboard do Episódio</h2>
-            <p style="margin:4px 0 0;font-size:12.5px;color:var(--muted);">
-              Copie os prompts visuais abaixo para gerar suas imagens/clipes, salve como <strong>01.png, 02.png...</strong> na pasta de cenas e clique em Renderizar.
-            </p>
+            <h2 id="sb-titulo" class="card-title">Storyboard do episódio</h2>
+            <p class="card-desc">Salve os arquivos numerados (01.png, 02.png...) na pasta de cenas ou renderize direto.</p>
           </div>
-          <button class="btn-primary" onclick="iniciarDark(true)">Renderizar com este Storyboard</button>
+          <button type="button" class="p-button p-button-primary p-button-sm" onclick="iniciarDark(true)">
+            <span>Renderizar com storyboard</span>
+          </button>
         </div>
         <div id="sb-cenas-lista" style="display:flex;flex-direction:column;gap:12px;"></div>
       </div>
-    </div>
+    </section>
 
     <!-- ABA 4: REBRAND AVULSO -->
-    <div id="tab-rebrand" class="tab-panel">
-      <div class="card">
-        <h2>Editar ou Rebrandear Vídeo Avulso</h2>
-        <label>Link do Short/Reel/TikTok ou caminho completo do arquivo .mp4</label>
-        <input type="text" id="reb-entrada" placeholder="https://... ou C:\videos\clipe.mp4" />
-        <div class="row-2">
+    <section id="tab-rebrand" class="tab-panel">
+      <div class="p-card">
+        <div class="card-header">
           <div>
-            <label>Hook personalizado no topo (Opcional)</label>
-            <input type="text" id="reb-hook" placeholder="OLHA O QUE ACONTECEU AQUI" />
+            <h2 class="card-title">Rebrand de Vídeo Avulso</h2>
+            <p class="card-desc">Ajuste enquadramento, hook superior e legenda para um arquivo ou link específico.</p>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="reb-entrada">Link ou caminho do arquivo</label>
+          <input type="text" id="reb-entrada" class="p-inputtext" placeholder="https://... ou C:\midia\clipe.mp4" />
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label class="field-label" for="reb-hook">Hook superior (até 5 palavras)</label>
+            <input type="text" id="reb-hook" class="p-inputtext" placeholder="Ex: NINGUÉM ESPERAVA ESSE FINAL" />
           </div>
           <div>
-            <label>Formato de saída</label>
-            <select id="reb-formato">
-              <option value="1">Vertical 9:16 (Shorts / TikTok / Reels)</option>
-              <option value="2">Horizontal 16:9 (YouTube Padrão)</option>
+            <label class="field-label" for="reb-formato">Formato de saída</label>
+            <select id="reb-formato" class="p-select">
+              <option value="1">Vertical 9:16 (Shorts / Reels / TikTok)</option>
+              <option value="2">Horizontal 16:9 (YouTube)</option>
             </select>
           </div>
         </div>
-        <div class="actions-bar">
-          <label class="checkbox-label">
+
+        <div class="actions-footer">
+          <label class="checkbox-row">
             <input type="checkbox" id="reb-sem-legenda" />
-            O vídeo já possui legenda embutida (não gerar nova legenda)
+            <span>Vídeo já possui legenda embutida</span>
           </label>
-          <div class="btn-group">
-            <button id="btn-cancelar-reb" class="btn-cancel" onclick="cancelarPipeline()">Cancelar</button>
-            <button id="btn-rebrand" class="btn-primary" onclick="iniciarRebrand()">Processar Vídeo Avulso</button>
+
+          <div class="button-row">
+            <button type="button" id="btn-cancelar-reb" class="p-button p-button-danger" style="display:none;" onclick="cancelarPipeline()">
+              <span>Cancelar</span>
+            </button>
+            <button type="button" id="btn-rebrand" class="p-button p-button-primary" onclick="iniciarRebrand()">
+              <span>Processar vídeo</span>
+            </button>
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <!-- ABA 5: OTIMIZADOR DE PC -->
-    <div id="tab-hardware" class="tab-panel">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-          <h2 style="margin:0;">Diagnóstico de Hardware & Aceleração GPU</h2>
-          <button class="btn-primary" onclick="aplicarPresetHardware()">Aplicar Preset Recomendado</button>
+    <!-- ABA 5: HARDWARE -->
+    <section id="tab-hardware" class="tab-panel">
+      <div class="p-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Capacidade do Computador</h2>
+            <p class="card-desc">Detecta CPU, memória, GPU NVIDIA e ajusta modelos de transcrição, LLM e encoder.</p>
+          </div>
+          <button type="button" class="p-button p-button-primary" onclick="aplicarPresetHardware()">
+            <i data-lucide="check" width="14" height="14" stroke-width="2"></i>
+            <span>Aplicar preset recomendado</span>
+          </button>
         </div>
-        <pre id="hw-info" class="log-box" style="max-height:320px;color:var(--text);">Carregando informações do sistema...</pre>
+        <pre id="hw-info" class="console-box" style="max-height:340px;">Carregando diagnóstico...</pre>
       </div>
-    </div>
+    </section>
 
-    <!-- ABA 6: IDENTIDADE, PERFIS & ÁUDIO (DUCKING) -->
-    <div id="tab-identidade" class="tab-panel">
-      <div class="card">
-        <h2>Perfis Multi-Canal</h2>
-        <div class="row-2">
+    <!-- ABA 6: IDENTIDADE & NICHO -->
+    <section id="tab-identidade" class="tab-panel">
+      <div class="p-card">
+        <div class="card-header">
           <div>
-            <label>Nome do Perfil de Canal</label>
-            <input type="text" id="cfg-perfil-nome" placeholder="Ex: Canal Gaming / Canal Podcast" />
-          </div>
-          <div style="display:flex;align-items:flex-end;gap:10px;">
-            <button class="btn-secondary" onclick="salvarNovoPerfil()">Salvar como Perfil</button>
+            <h2 class="card-title">Perfis de Canal</h2>
+            <p class="card-desc">Salve e alterne rapidamente entre seus canais.</p>
           </div>
         </div>
-      </div>
-
-      <div class="card">
-        <h2>Identidade Visual, Voz & Trilha de Fundo (Ducking)</h2>
-        <div class="row-3">
+        <div class="grid-2">
           <div>
-            <label>Nome do Canal</label>
-            <input type="text" id="cfg-channel-name" />
-          </div>
-          <div>
-            <label>@Handle (TikTok / Shorts)</label>
-            <input type="text" id="cfg-channel-handle" />
-          </div>
-          <div>
-            <label>URL do Canal</label>
-            <input type="text" id="cfg-channel-url" />
-          </div>
-        </div>
-        <div class="row-3">
-          <div>
-            <label>Nicho do Conteúdo</label>
-            <select id="cfg-niche">
-              <option value="gaming">Gaming / Gameplay</option>
-              <option value="podcast">Podcasts & Cortes</option>
-              <option value="educacao">Educação & Tutoriais</option>
-              <option value="entretenimento">Entretenimento & Reações</option>
-            </select>
-          </div>
-          <div>
-            <label>Modelo Ollama</label>
-            <input type="text" id="cfg-ollama" />
-          </div>
-          <div>
-            <label>Modelo Whisper</label>
-            <input type="text" id="cfg-whisper" />
-          </div>
-        </div>
-        <div class="row-3">
-          <div>
-            <label>Arquivo de Trilha de Fundo (BGM)</label>
-            <input type="text" id="cfg-bgm-path" placeholder="assets/trilha_fundo.mp3" />
-          </div>
-          <div>
-            <label>Volume Trilha (0.02 a 0.60)</label>
-            <input type="number" step="0.02" min="0.02" max="0.60" id="cfg-bgm-vol" />
+            <label class="field-label" for="cfg-perfil-nome">Nome do perfil</label>
+            <input type="text" id="cfg-perfil-nome" class="p-inputtext" placeholder="Ex: Cenas GTA VI / Podcast Futebol / Evangelho" />
           </div>
           <div style="display:flex;align-items:flex-end;">
-            <label class="checkbox-label">
-              <input type="checkbox" id="cfg-bgm-ducking" />
-              Ducking automático (baixa música na fala)
-            </label>
+            <button type="button" class="p-button p-button-secondary" onclick="salvarNovoPerfil()">
+              <i data-lucide="bookmark-plus" width="14" height="14" stroke-width="1.75"></i>
+              <span>Salvar perfil</span>
+            </button>
           </div>
-        </div>
-        <div class="actions-bar">
-          <span id="cfg-feedback" style="color:var(--green);font-size:13px;"></span>
-          <button class="btn-primary" onclick="salvarConfiguracoes()">Salvar Configurações</button>
         </div>
       </div>
-    </div>
-  </div>
 
-  <script>
-    let modoAtual = "link";
-    let shortsCache = [];
-    let seriesCache = {};
-
-    function abrirAba(nome, btn) {
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
-      document.getElementById("tab-" + nome).classList.add("active");
-      btn.classList.add("active");
-
-      if (nome === "shorts") carregarShorts();
-      if (nome === "dark") carregarSeriesInfo();
-      if (nome === "hardware" || nome === "identidade") carregarHardwareEConfig();
-    }
-
-    function selecionarModo(modo, btn) {
-      modoAtual = modo;
-      document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("campo-link").style.display = (modo === "link") ? "block" : "none";
-    }
-
-    function atualizarEstadoUI(estado) {
-      const dot = document.getElementById("status-dot");
-      const txt = document.getElementById("status-text");
-      const btnIniciar = document.getElementById("btn-iniciar");
-      const btnRebrand = document.getElementById("btn-rebrand");
-      const btnDark = document.getElementById("btn-dark");
-      const cancels = [
-        document.getElementById("btn-cancelar"),
-        document.getElementById("btn-cancelar-reb"),
-        document.getElementById("btn-cancelar-dark")
-      ];
-
-      txt.textContent = estado.etapa || "Ocioso";
-      dot.className = "dot";
-
-      const ativo = estado.status === "executando" || estado.status === "cancelando";
-      if (estado.status === "executando") dot.classList.add("running");
-      if (estado.status === "cancelando") dot.classList.add("canceling");
-      if (estado.status === "erro") dot.classList.add("error");
-
-      btnIniciar.disabled = ativo;
-      btnRebrand.disabled = ativo;
-      btnDark.disabled = ativo;
-
-      cancels.forEach(b => {
-        b.style.display = ativo ? "inline-block" : "none";
-        b.disabled = (estado.status === "cancelando");
-        b.textContent = (estado.status === "cancelando") ? "Cancelando..." : "Cancelar";
-      });
-
-      document.getElementById("prog-pct").textContent = (estado.progresso || 0) + "%";
-      document.getElementById("prog-fill").style.width = (estado.progresso || 0) + "%";
-
-      const logBox = document.getElementById("log-box");
-      if (estado.logs && estado.logs.length > 0) {
-        logBox.innerHTML = estado.logs.map(l => `<div>${l}</div>`).join("");
-        logBox.scrollTop = logBox.scrollHeight;
-      }
-    }
-
-    async function iniciarPipeline() {
-      const payload = {
-        modo: modoAtual,
-        url: document.getElementById("inp-url").value,
-        qtd_shorts: parseInt(document.getElementById("inp-qtd").value || "10", 10),
-        trecho: document.getElementById("inp-trecho").value,
-        tema: document.getElementById("inp-tema").value,
-        gerar_longo: document.getElementById("chk-gerar-longo").checked
-      };
-      const resp = await fetch("/api/executar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (!resp.ok) alert((await resp.json()).erro || "Falha ao iniciar.");
-    }
-
-    async function carregarSeriesInfo() {
-      const resp = await fetch("/api/series");
-      const data = await resp.json();
-      seriesCache = data.series || {};
-      document.getElementById("cenas-status-badge").textContent =
-        `${data.cenas_prontas_na_pasta || 0} cenas em assets/cenas_episodio`;
-      const dl = document.getElementById("lista-series-existentes");
-      dl.innerHTML = Object.keys(seriesCache).map(s => `<option value="${s}">`).join("");
-    }
-
-    function preencherElencoSerie() {
-      const nome = document.getElementById("dark-serie").value.trim();
-      if (seriesCache[nome] && seriesCache[nome].elenco) {
-        document.getElementById("dark-elenco").value = seriesCache[nome].elenco;
-      }
-    }
-
-    async function abrirPastaCenas() {
-      await fetch("/api/abrir-cenas", { method: "POST" });
-      setTimeout(carregarSeriesInfo, 1000);
-    }
-
-    function coletarPayloadDark(usarSbAtual = false) {
-      return {
-        tema: document.getElementById("dark-tema").value,
-        nome_serie: document.getElementById("dark-serie").value,
-        elenco_universo: document.getElementById("dark-elenco").value,
-        duracao_seg: parseInt(document.getElementById("dark-duracao").value || "60", 10),
-        midia_fundo: document.getElementById("dark-midia").value,
-        usar_continuidade: document.getElementById("dark-continuidade").checked,
-        usar_storyboard_atual: usarSbAtual
-      };
-    }
-
-    async function gerarApenasStoryboard() {
-      const payload = coletarPayloadDark(false);
-      const resp = await fetch("/api/storyboard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      const data = await resp.json();
-      if (!resp.ok) return alert(data.erro || "Erro ao gerar storyboard.");
-
-      const sb = data.storyboard;
-      document.getElementById("storyboard-card").style.display = "block";
-      document.getElementById("sb-titulo").textContent = `${sb.hook} — ${sb.cenas.length} Cenas`;
-      document.getElementById("sb-cenas-lista").innerHTML = sb.cenas.map(c => `
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <strong style="color:var(--pink);">Cena ${String(c.numero).padStart(2, "0")} • Salvar como ${c.arquivo_esperado}</strong>
-            <span class="score-tag">Câmera: ${c.movimento} • ~${c.duracao_seg}s</span>
-          </div>
-          <p style="margin:4px 0 8px;font-size:13.5px;"><strong>Narração:</strong> ${c.narracao}</p>
-          <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--card);padding:8px 10px;border-radius:8px;">
-            <code style="font-size:12px;color:var(--cyan);word-break:break-word;">${c.prompt_visual}</code>
-            <button class="btn-secondary" style="white-space:nowrap;" onclick="copiarTexto(\`${c.prompt_visual.replace(/`/g, "")}\`, 'Prompt da Cena ${c.numero}')">Copiar Prompt</button>
+      <div class="p-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Identidade, Nicho, Aparência e Áudio</h2>
+            <p class="card-desc">O perfil de nicho define sinais ativos, pesos, categorias e hashtags padrão.</p>
           </div>
         </div>
-      `).join("");
-    }
 
-    async function iniciarDark(usarSbAtual = false) {
-      const resp = await fetch("/api/gerar-dark", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(coletarPayloadDark(usarSbAtual))
-      });
-      if (!resp.ok) alert((await resp.json()).erro || "Falha ao renderizar episódio.");
-      else carregarSeriesInfo();
-    }
-
-    async function iniciarRebrand() {
-      const payload = {
-        entrada: document.getElementById("reb-entrada").value,
-        hook: document.getElementById("reb-hook").value,
-        formato: document.getElementById("reb-formato").value,
-        ja_tem_legenda: document.getElementById("reb-sem-legenda").checked
-      };
-      const resp = await fetch("/api/rebrand", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (!resp.ok) alert((await resp.json()).erro || "Falha ao iniciar rebrand.");
-    }
-
-    async function cancelarPipeline() {
-      await fetch("/api/cancelar", { method: "POST" });
-    }
-
-    function copiarTexto(texto, rotulo) {
-      navigator.clipboard.writeText(texto || "").then(() => alert(`${rotulo} copiado para a área de transferência!`));
-    }
-
-    async function abrirPastaShort(pasta) {
-      await fetch("/api/abrir-pasta", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pasta_short: pasta })
-      });
-    }
-
-    async function carregarShorts() {
-      const grid = document.getElementById("shorts-grid");
-      grid.innerHTML = "<p style='color:var(--muted)'>Carregando cortes...</p>";
-      const resp = await fetch("/api/shorts");
-      const data = await resp.json();
-      shortsCache = data.shorts || [];
-      if (shortsCache.length === 0) {
-        grid.innerHTML = "<p style='color:var(--muted)'>Nenhum Short renderizado encontrado em 3_prontos_shorts_tiktok/.</p>";
-        return;
-      }
-      grid.innerHTML = shortsCache.map((s, idx) => {
-        const legFull = `${s.legenda_tiktok || ""}\n${s.hashtags || ""}`.trim();
-        return `
-        <div class="short-card">
-          <video id="vid-${idx}" src="${s.video_a}" controls poster="${s.capa || ''}"></video>
-          <div class="badge-row">
-            <span class="score-tag">Score ${s.score} • ${s.tipo}</span>
-            ${s.video_b ? `
-              <div class="ab-switch">
-                <button class="ab-btn active" onclick="trocarAB(${idx}, '${s.video_a}', '${s.hook_a.replace(/'/g, "\\'")}', this)">Var A</button>
-                <button class="ab-btn" onclick="trocarAB(${idx}, '${s.video_b}', '${s.hook_b.replace(/'/g, "\\'")}', this)">Var B</button>
-              </div>
-            ` : ""}
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="cfg-niche">Perfil de nicho</label>
+            <select id="cfg-niche" class="p-select" onchange="aoMudarNicho(this.value)">
+              <option value="gta">gta (GTA VI • sinais visuais + áudio)</option>
+              <option value="podcast_futebol">podcast_futebol (Podcast Futebol • foco em áudio e fala)</option>
+              <option value="evangelho">evangelho (Evangelho • criação própria / dark)</option>
+            </select>
+            <span id="niche-resumo-hint" class="field-hint"></span>
           </div>
-          <strong id="hook-${idx}" style="font-size:14px;color:var(--cyan);">${s.hook_a}</strong>
-          <p style="margin:0;font-size:12px;color:var(--muted);">${s.titulo_youtube || s.motivo || ""}</p>
-          <div class="btn-group">
-            <button class="btn-secondary" onclick="copiarTexto(\`${(s.titulo_youtube || s.hook_a || "").replace(/`/g, "")}\`, 'Título')">Copiar Título</button>
-            <button class="btn-secondary" onclick="copiarTexto(\`${legFull.replace(/`/g, "")}\`, 'Legenda + Tags')">Copiar Legenda</button>
-            <button class="btn-secondary" onclick="abrirPastaShort('${s.pasta.replace(/'/g, "\\'")}')">Abrir Pasta</button>
+          <div>
+            <label class="field-label" for="cfg-tema-visual">Aparência da tela</label>
+            <select id="cfg-tema-visual" class="p-select" onchange="aplicarTemaVisual(this.value, true)">
+              <option value="light">Claro</option>
+              <option value="dark">Escuro</option>
+              <option value="vicecity">GTA VI (Vice City)</option>
+            </select>
+            <span class="field-hint">Escolha entre modo claro, escuro ou paleta Vice City.</span>
           </div>
-        </div>`;
-      }).join("");
-    }
+          <div>
+            <label class="field-label" for="cfg-channel-name">Nome do canal</label>
+            <input type="text" id="cfg-channel-name" class="p-inputtext" />
+          </div>
+        </div>
 
-    function trocarAB(idx, srcVideo, hookTxt, btn) {
-      document.getElementById("vid-" + idx).src = srcVideo;
-      document.getElementById("hook-" + idx).textContent = hookTxt;
-      btn.parentElement.querySelectorAll(".ab-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-    }
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="cfg-channel-handle">@Handle</label>
+            <input type="text" id="cfg-channel-handle" class="p-inputtext" />
+          </div>
+          <div>
+            <label class="field-label" for="cfg-channel-url">URL do canal</label>
+            <input type="text" id="cfg-channel-url" class="p-inputtext" />
+          </div>
+          <div>
+            <label class="field-label" for="cfg-ollama">Modelo Ollama</label>
+            <input type="text" id="cfg-ollama" class="p-inputtext mono" />
+          </div>
+        </div>
 
-    function popularSelectPerfis(perfis, ativo) {
-      const sel = document.getElementById("top-perfil-select");
-      const nomes = Object.keys(perfis || {});
-      if (!nomes.length) nomes.push("Canal Principal");
-      sel.innerHTML = nomes.map(n => `<option value="${n}" ${n === ativo ? "selected" : ""}>${n}</option>`).join("");
-    }
+        <div class="grid-3">
+          <div>
+            <label class="field-label" for="cfg-whisper">Modelo Whisper</label>
+            <input type="text" id="cfg-whisper" class="p-inputtext mono" />
+          </div>
+          <div>
+            <label class="field-label" for="cfg-bgm-path">Trilha de fundo (BGM)</label>
+            <input type="text" id="cfg-bgm-path" class="p-inputtext" placeholder="assets/trilha_fundo.mp3" />
+          </div>
+          <div>
+            <label class="field-label" for="cfg-bgm-vol">Volume da trilha (0.02 a 0.60)</label>
+            <input type="number" step="0.02" min="0.02" max="0.60" id="cfg-bgm-vol" class="p-inputtext tabular-num" />
+          </div>
+        </div>
 
-    async function trocarPerfilRapido(nomePerfil) {
-      const resp = await fetch("/api/perfis/ativar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome_perfil: nomePerfil })
-      });
-      if (resp.ok) carregarHardwareEConfig();
-    }
+        <div class="field-group">
+          <label class="field-label" for="cfg-default-hashtags">Hashtags padrão do nicho</label>
+          <input type="text" id="cfg-default-hashtags" class="p-inputtext" placeholder="#GTAVI #GTA6 #ViceCity #Gameplay #Shorts" />
+          <span class="field-hint">Preenchidas automaticamente ao selecionar o nicho; você pode ajustar antes de salvar.</span>
+        </div>
 
-    async function salvarNovoPerfil() {
-      const nome = document.getElementById("cfg-perfil-nome").value.trim() || document.getElementById("cfg-channel-name").value.trim();
-      if (!nome) return alert("Informe um nome para o perfil.");
-      await salvarConfiguracoes(false);
-      const resp = await fetch("/api/perfis/salvar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome_perfil: nome })
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        popularSelectPerfis(data.perfis, nome);
-        alert(`Perfil "${nome}" salvo!`);
-      }
-    }
+        <div class="actions-footer">
+          <label class="checkbox-row">
+            <input type="checkbox" id="cfg-bgm-ducking" />
+            <span>Ducking automático na fala</span>
+          </label>
 
-    async function carregarHardwareEConfig() {
-      const resp = await fetch("/api/hardware");
-      const data = await resp.json();
-      document.getElementById("hw-info").textContent = JSON.stringify(data.hardware, null, 2);
+          <div class="button-row">
+            <span id="cfg-feedback" class="feedback-ok"></span>
+            <button type="button" class="p-button p-button-primary" onclick="salvarConfiguracoes()">
+              <i data-lucide="save" width="14" height="14" stroke-width="2"></i>
+              <span>Salvar configurações</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-      const c = data.config_atual || {};
-      popularSelectPerfis(data.perfis, c.perfil_ativo || c.channel_name);
-      document.getElementById("cfg-perfil-nome").value = c.perfil_ativo || "";
-      document.getElementById("cfg-channel-name").value = c.channel_name || "";
-      document.getElementById("cfg-channel-handle").value = c.channel_handle || "";
-      document.getElementById("cfg-channel-url").value = c.channel_url || "";
-      document.getElementById("cfg-niche").value = c.niche_preset || "gaming";
-      document.getElementById("cfg-ollama").value = c.modelo_ollama || "qwen2.5:14b";
-      document.getElementById("cfg-whisper").value = c.modelo_whisper || "large-v3-turbo";
-      document.getElementById("cfg-bgm-path").value = c.bgm_path || "";
-      document.getElementById("cfg-bgm-vol").value = c.bgm_volume ?? 0.14;
-      document.getElementById("cfg-bgm-ducking").checked = c.bgm_ducking !== false;
-    }
+    <footer class="app-footer" aria-label="Informações de versão">
+      <div>
+        <span>AI Video Clipper Studio • Interface PrimeNG v20</span>
+      </div>
+      <div class="button-row">
+        <span id="ui-version-tag" class="version-badge mono tabular-num">v1.7.0</span>
+        <span id="ui-version-date" class="mono tabular-num">Atualizado em 2026-11-26</span>
+      </div>
+    </footer>
+  </div>
 
-    async function aplicarPresetHardware() {
-      const resp = await fetch("/api/hardware/aplicar-preset", { method: "POST" });
-      const data = await resp.json();
-      if (data.ok) {
-        document.getElementById("hw-info").textContent = JSON.stringify(data.hardware, null, 2);
-        alert("Preset de hardware aplicado com sucesso!");
-      }
-    }
-
-    async function salvarConfiguracoes(mostrarFeedback = true) {
-      const payload = {
-        config: {
-          channel_name: document.getElementById("cfg-channel-name").value,
-          channel_handle: document.getElementById("cfg-channel-handle").value,
-          channel_url: document.getElementById("cfg-channel-url").value,
-          niche_preset: document.getElementById("cfg-niche").value,
-          modelo_ollama: document.getElementById("cfg-ollama").value,
-          modelo_whisper: document.getElementById("cfg-whisper").value,
-          bgm_path: document.getElementById("cfg-bgm-path").value,
-          bgm_volume: parseFloat(document.getElementById("cfg-bgm-vol").value || "0.14"),
-          bgm_ducking: document.getElementById("cfg-bgm-ducking").checked
-        }
-      };
-      const resp = await fetch("/api/config", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-      if (resp.ok && mostrarFeedback) {
-        const fb = document.getElementById("cfg-feedback");
-        fb.textContent = "Configurações salvas!";
-        setTimeout(() => fb.textContent = "", 3000);
-      }
-    }
-
-    function conectarWS() {
-      const proto = location.protocol === "https:" ? "wss" : "ws";
-      const ws = new WebSocket(`${proto}://${location.host}/ws/progresso`);
-      ws.onmessage = (ev) => atualizarEstadoUI(JSON.parse(ev.data));
-      ws.onclose = () => setTimeout(conectarWS, 1500);
-    }
-    conectarWS();
-    carregarHardwareEConfig();
-  </script>
+  <script src="/static/studio.js"></script>
 </body>
 </html>

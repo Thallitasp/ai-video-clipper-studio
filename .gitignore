@@ -1,30 +1,77 @@
-venv/
-venv312/
-.venv/
+# Byte-compiled / cache / ambientes virtuais Python
 __pycache__/
 *.py[cod]
+*$py.class
 *.egg-info/
+*.whl
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+venv/
+.venv/
+venv312/
 
-1_brutos/*
-2_recortes_manuais/*
-3_prontos_shorts_tiktok/*
-4_prontos_youtube_longo/*
-temp_blocos/*
-temp_longo/*
-hooks/*
+# Node / TypeScript
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tsbuildinfo
 
+# Vídeos brutos, cortes, shorts, compilados longos e mídia gerada
+1_brutos/
+2_recortes_manuais/
+3_prontos_shorts_tiktok/
+4_prontos_youtube_longo/
+temp_blocos/
+assets/cenas_episodio/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.flv
+*.mp3
+*.wav
+*.aac
+*.m4a
+*.ogg
+*.srt
+*.vtt
+*.ass
+
+# Arquivos gerados em tempo de execução e pesos/modelos locais
+assets/banco_hooks_cache.json
+assets/config_canal.json
+assets/perfis_canais.json
+assets/series_historico.json
+assets/storyboard_atual.json
+assets/*.onnx
+assets/*.bin
+assets/*.pt
+assets/*.pth
 assets/config_studio.json
-assets/config_gta.json
+assets/fila_pipeline.json
 assets/historico_cortes.json
-assets/dataset_rotulos.json
 assets/tendencias_cache.json
-assets/_cache_*
-assets/logo_circular.*
-assets/banner_marca.*
-assets/fundo_tema.*
-assets/fundo_vicecity.*
-assets/whoosh.*
-assets/comentarios_voz/*
 
+# Sistema operacional, editores e logs
 .DS_Store
 Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+
+# Cortes gerados com score (qualquer pasta)
+*SCORE*
+*score*
+**/01_SCORE*
+**/02_SCORE*
+**/03_SCORE*
+**/04_SCORE*
+**/05_SCORE*
+**/06_SCORE*
+**/07_SCORE*

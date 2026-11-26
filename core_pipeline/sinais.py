@@ -1,11 +1,39 @@
 import logging
 import os
 import subprocess
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
+
 import cv2
 import numpy as np
 
+from core_pipeline.schemas import CandidatoCorte
+
 logger = logging.getLogger("core_pipeline.sinais")
+
+
+def consolidar_pontuacao_multimodal(
+    cortes: List[CandidatoCorte],
+    pesos: Optional[Dict[str, float]] = None,
+) -> List[CandidatoCorte]:
+    padrao = pesos or {
+        "energia_audio": 0.25,
+        "variacao_visual": 0.25,
+        "facecam": 0.15,
+        "emocao_evento": 0.20,
+        "densidade_chat": 0.15,
+    }
+    for corte in cortes:
+        sinais = corte.sinais or {}
+        soma = 0.0
+        peso_total = 0.0
+        for chave, peso in padrao.items():
+            if chave in sinais:
+                valor = max(0.0, min(100.0, float(sinais[chave])))
+                soma += valor * peso
+                peso_total += peso
+        if peso_total > 0:
+            corte.score = round(soma / peso_total, 2)
+    return sorted(cortes, key=lambda c: c.score, reverse=True)
 
 
 def extrair_frames_ffmpeg_pipe(
@@ -32,7 +60,10 @@ def extrair_frames_ffmpeg_pipe(
     ]
     res = subprocess.run(cmd, capture_output=True)
     if res.returncode != 0:
-        logger.warning("FFmpeg falhou ao extrair frames: %s", (res.stderr or b"").decode("utf-8", errors="replace"))
+        logger.warning(
+            "FFmpeg falhou ao extrair frames: %s",
+            (res.stderr or b"").decode("utf-8", errors="replace"),
+        )
         return []
 
     tam_frame = largura * altura * 3
